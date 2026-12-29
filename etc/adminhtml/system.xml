@@ -1,0 +1,43 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
+    <system>
+        <section id="kramkit_grid" translate="label" sortOrder="710" showInDefault="1" showInWebsite="0" showInStore="0">
+            <label>Product Grid and Bulk Editor</label>
+            <tab>catalog</tab>
+            <resource>KramKit_ProductGrid::config</resource>
+            <group id="policy" translate="label" sortOrder="10" showInDefault="1">
+                <label>Permissions and review</label>
+                <field id="always_review" translate="label comment" type="select" sortOrder="10" showInDefault="1">
+                    <label>Require a second reviewer for every change</label>
+                    <comment>Authors save a draft and submit it to another administrator.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="review_risk" translate="label comment" type="select" sortOrder="20" showInDefault="1">
+                    <label>Require a second reviewer for sensitive changes</label>
+                    <comment>Includes price decreases, zero prices, disabling or hiding products, tier pricing, websites and inventory.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                </field>
+                <field id="max_percent" translate="label comment" type="text" sortOrder="30" showInDefault="1">
+                    <label>Maximum base price change (%)</label>
+                    <comment>Enter 0 for no percentage limit. A positive limit also protects free products.</comment>
+                    <validate>validate-number validate-zero-or-greater</validate>
+                </field>
+                <field id="retention" translate="label comment" type="text" sortOrder="40" showInDefault="1">
+                    <label>Audit retention in days</label>
+                    <comment>Keep 1 to 3650 days, or use 0 to keep history. Old completed jobs and their undo data expire together.</comment>
+                    <validate>validate-number validate-zero-or-greater</validate>
+                </field>
+                <field id="stores" translate="label comment" type="textarea" sortOrder="50" showInDefault="1">
+                    <label>Allowed store views by role</label>
+                    <comment>One role ID per line. For example, 7=0,2 allows default values and store view 2. Unlisted roles use their normal permissions.</comment>
+
+                </field>
+                <field id="fields" translate="label comment" type="textarea" sortOrder="60" showInDefault="1">
+                    <label>Allowed fields by role</label>
+                    <comment>One role ID per line. For example, 7=name,visibility. These lists restrict the normal role permissions.</comment>
+
+                </field>
+            </group>
+        </section>
+    </system>
+</config>

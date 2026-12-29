@@ -1,0 +1,39 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Acl/etc/acl.xsd">
+    <acl>
+        <resources>
+            <resource id="Magento_Backend::admin">
+                <resource id="Magento_Catalog::catalog">
+                    <resource id="Magento_Catalog::catalog_inventory">
+                        <resource id="Magento_Catalog::products">
+                            <resource id="KramKit_ProductGrid::view" title="Review Bulk Product Edits and History" translate="title" sortOrder="40"/>
+                            <resource id="KramKit_ProductGrid::apply" title="Apply Bulk Product Edits" translate="title" sortOrder="41"/>
+                            <resource id="KramKit_ProductGrid::price" title="Change Base Prices in Bulk Editor" translate="title" sortOrder="42"/>
+                            <resource id="KramKit_ProductGrid::undo" title="Undo Bulk Product Edits" translate="title" sortOrder="43"/>
+                            <resource id="KramKit_ProductGrid::names" title="Edit Product Names" translate="title" sortOrder="50"/>
+                            <resource id="KramKit_ProductGrid::publication" title="Edit Product Status and Visibility" translate="title" sortOrder="51"/>
+                            <resource id="KramKit_ProductGrid::attributes" title="Edit Custom Product Attributes" translate="title" sortOrder="52"/>
+                            <resource id="KramKit_ProductGrid::categories" title="Edit Category Links" translate="title" sortOrder="53"/>
+                            <resource id="KramKit_ProductGrid::websites" title="Edit Website Membership" translate="title" sortOrder="54"/>
+                            <resource id="KramKit_ProductGrid::inventory" title="Review and Edit Inventory Sources" translate="title" sortOrder="55"/>
+                            <resource id="KramKit_ProductGrid::defaults" title="Edit Default Values" translate="title" sortOrder="56"/>
+                            <resource id="KramKit_ProductGrid::stores" title="Edit Store Views" translate="title" sortOrder="57"/>
+                            <resource id="KramKit_ProductGrid::risk" title="Authorize Sensitive Changes" translate="title" sortOrder="58"/>
+                            <resource id="KramKit_ProductGrid::jobs" title="Save and Run Bulk Jobs" translate="title" sortOrder="59"/>
+                            <resource id="KramKit_ProductGrid::schedule" title="Schedule Bulk Jobs" translate="title" sortOrder="60"/>
+                            <resource id="KramKit_ProductGrid::approve" title="Review and Approve Other Administrators’ Jobs" translate="title" sortOrder="61"/>
+                            <resource id="KramKit_ProductGrid::export" title="Export Bulk Edit History" translate="title" sortOrder="62"/>
+                        </resource>
+                    </resource>
+                </resource>
+                <resource id="Magento_Backend::stores">
+                    <resource id="Magento_Backend::stores_settings">
+                        <resource id="Magento_Config::config">
+                            <resource id="KramKit_ProductGrid::config" title="Product Grid and Bulk Editor" translate="title"/>
+                        </resource>
+                    </resource>
+                </resource>
+            </resource>
+        </resources>
+    </acl>
+</config>

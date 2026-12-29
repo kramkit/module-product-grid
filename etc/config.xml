@@ -1,0 +1,13 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
+    <default>
+        <kramkit_grid>
+            <policy>
+                <retention>90</retention>
+                <always_review>0</always_review>
+                <review_risk>0</review_risk>
+                <max_percent>0</max_percent>
+            </policy>
+        </kramkit_grid>
+    </default>
+</config>

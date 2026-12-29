@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Cron:etc/crontab.xsd">
+    <group id="default">
+        <job name="kramkit_grid_process" instance="KramKit\ProductGrid\Model\Runner" method="execute">
+            <schedule>* * * * *</schedule>
+        </job>
+        <job name="kramkit_grid_retention" instance="KramKit\ProductGrid\Model\Retention" method="execute">
+            <schedule>13 * * * *</schedule>
+        </job>
+    </group>
+</config>

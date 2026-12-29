@@ -1,0 +1,638 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+/** @var \KramKit\ProductGrid\Model\Fields $fields */
+$fields = $block->getData('fields');
+$rows = $block->getData('rows');
+$extras = $block->getData('extras') ?? [];
+$labels = $fields->labels($extras);
+$available = $block->getData('available') ?? [];
+$stores = $block->getData('stores') ?? [0 => __('Default values')];
+$storeId = (int)$block->getData('store_id');
+$initial = $block->getData('initial') ?? [];
+$categories = [];
+$showCategories = false;
+$showPricing = false;
+$showInventory = false;
+foreach ($rows as $row) {
+    $categories += $row['categories'] ?? [];
+    $showCategories = $showCategories || array_key_exists('categories', $row);
+    $showPricing = $showPricing || !empty($row['insights']);
+    $showInventory = $showInventory || !empty($row['inventory']);
+}
+natcasesort($categories);
+$columnOptions = [];
+$columnInputs = [];
+$columnRequired = [];
+foreach (array_keys($labels) as $field) {
+    $columnOptions[$field] = $fields->options($field);
+    $columnInputs[$field] = $fields->input($field);
+    $columnRequired[$field] = $fields->isRequired($field);
+}
+$relations = ['parents' => __('Parent products'), 'children' => __('Variants')];
+$schedule = str_replace(' ', 'T', $block->getData('schedule') ?? '');
+$sheetExample = __("SKU\tname\tstatus\nMUG-01\tCeramic Mug\t1");
+$risks = [
+    'decrease' => __('Price decrease'),
+    'zero' => __('Zero price'),
+    'disabled' => __('Product disabled'),
+    'hidden' => __('Product hidden'),
+    'sensitive' => __('Sensitive change')
+];
+$helpText = [
+    'date' => __('Use YYYY-MM-DD or YYYY-MM-DD HH:MM:SS.'),
+    'keyboardMovement' => __('Use Tab to move between controls and Alt + arrow keys to move between cells.'),
+    // Preserve this complete source phrase for Magento translation collection.
+    // phpcs:ignore Generic.Files.LineLength.TooLong
+    'keyboardRange' => __('Hold Alt + Shift and press Up or Down to select a range in one column, or Shift-click another cell in that column. Fill copies the first cell into the range.'),
+    'listIds' => __('Enter IDs to replace, + IDs to append or - IDs to remove. Separate IDs with commas.'),
+    'file' => __('Use a UTF-8 CSV or tab-delimited file up to 100,000 bytes with 1 to 50 products.'),
+    'priceTiers' => __('One group ID, quantity, price per line. Use ALL for all groups and % for a discount.'),
+    'recovery' => __(
+        'Stock edits require manual recovery. Review fulfillment and reservations before preparing a corrective edit.'
+    ),
+    'approval' => __('Ask a user with permission to save drafts to prepare the approval request.'),
+    'applied' => __('Review this batch in Bulk Edit History. Scheduled indexes update on the next cron run.'),
+];
+?>
+<section class="kk-grid" data-mage-init='{"KramKit_ProductGrid/js/editor":{}}'
+         data-token="<?= $escaper->escapeHtmlAttr($block->getData('token')) ?>"
+         data-url="<?= $escaper->escapeUrl($block->getUrl('*/*/process')) ?>">
+    <div class="kk-top">
+        <div>
+            <strong><?= $escaper->escapeHtml(__('Selected products · %1', count($rows))) ?></strong>
+            <span class="kk-badge"><?= $escaper->escapeHtml($stores[$storeId] ?? __('Current store view')) ?></span>
+            <?php if ($storeId === 0 && $block->getData('currency')): ?>
+                <span class="kk-muted">
+                    <?= $escaper->escapeHtml(__('Base currency · %1', $block->getData('currency'))) ?>
+                </span>
+            <?php endif; ?>
+        </div>
+        <nav aria-label="<?= $escaper->escapeHtmlAttr(__('Product Grid navigation')) ?>">
+            <a href="<?= $escaper->escapeUrl($block->getUrl('catalog/product/index')) ?>">
+                <?= $escaper->escapeHtml(__('Products')) ?>
+            </a>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/start')) ?>">
+                <?= $escaper->escapeHtml(__('Select by SKU')) ?>
+            </a>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/jobs')) ?>">
+                <?= $escaper->escapeHtml(__('Drafts & Jobs')) ?>
+            </a>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/history')) ?>">
+                <?= $escaper->escapeHtml(__('Bulk Edit History')) ?>
+            </a>
+        </nav>
+    </div>
+    <div class="kk-notice" aria-labelledby="kk-notice-title" tabindex="-1" hidden>
+        <strong id="kk-notice-title" role="alert"></strong>
+        <ul class="kk-errors" hidden></ul>
+        <button type="button" class="kk-dismiss action-tertiary"><?= $escaper->escapeHtml(__('Dismiss')) ?></button>
+    </div>
+    <fieldset class="kk-work">
+        <div class="kk-edit">
+            <form class="kk-view" action="<?= $escaper->escapeUrl($block->getUrl('*/*/open')) ?>" method="post"
+                  data-preference-key="<?= $escaper->escapeHtmlAttr($block->getData('preference_key') ?? '') ?>">
+                <?= $block->getBlockHtml('formkey') ?>
+                <?php foreach (array_keys($rows) as $id): ?>
+                    <input type="hidden" name="ids[]" value="<?= (int)$id ?>"/>
+                <?php endforeach; ?>
+                <label class="kk-control" for="kk-scope">
+                    <span><?= $escaper->escapeHtml(__('Edit scope')) ?></span>
+                    <select id="kk-scope" name="store_id" class="admin__control-select">
+                        <?php foreach ($stores as $id => $label): ?>
+                            <option value="<?= (int)$id ?>" <?= (int)$id === $storeId ? 'selected' : '' ?>>
+                                <?= $escaper->escapeHtml($label) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <?php if ($available): ?>
+                    <details class="kk-columns">
+                        <summary><?= $escaper->escapeHtml(__('Extra columns (%1)', count($extras))) ?></summary>
+                        <div>
+                            <small><?= $escaper->escapeHtml(__('Choose up to 16 extra columns.')) ?></small>
+                            <div class="kk-presets" hidden>
+                                <button type="button" class="kk-preset-save action-secondary">
+                                    <?= $escaper->escapeHtml(__('Save columns')) ?>
+                                </button>
+                                <button type="button" class="kk-preset-restore action-secondary">
+                                    <?= $escaper->escapeHtml(__('Restore columns')) ?>
+                                </button>
+                                <small><?= $escaper->escapeHtml(__('For this scope in this browser.')) ?></small>
+                                <small class="kk-preset-result" role="status"></small>
+                            </div>
+                            <?php foreach ($available as $code => $label): ?>
+                                <label>
+                                    <input type="checkbox" name="extras[]"
+                                           value="<?= $escaper->escapeHtmlAttr($code) ?>"
+                                           <?= in_array($code, $extras, true) ? 'checked' : '' ?>/>
+                                    <?= $escaper->escapeHtml($label) ?>
+                                </label>
+                            <?php endforeach; ?>
+                        </div>
+                    </details>
+                <?php endif; ?>
+                <button type="submit" class="action-secondary"><?= $escaper->escapeHtml(__('Update view')) ?></button>
+            </form>
+            <div class="kk-filters">
+                <label class="kk-control" for="kk-search">
+                    <span><?= $escaper->escapeHtml(__('Search selected products')) ?></span>
+                    <input id="kk-search" type="search" class="admin__control-text"
+                           placeholder="<?= $escaper->escapeHtmlAttr(__('SKU or name')) ?>"/>
+                </label>
+                <?php if ($showCategories): ?>
+                    <label class="kk-control" for="kk-category">
+                        <span><?= $escaper->escapeHtml(__('Category')) ?></span>
+                        <select id="kk-category" class="admin__control-select">
+                            <option value=""><?= $escaper->escapeHtml(__('All categories')) ?></option>
+                            <?php foreach ($categories as $id => $category): ?>
+                                <option value="<?= (int)$id ?>">
+                                    <?= $escaper->escapeHtml($category) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                <?php endif; ?>
+                <label class="kk-control" for="kk-data-filter">
+                    <span><?= $escaper->escapeHtml(__('Product data')) ?></span>
+                    <select id="kk-data-filter" class="admin__control-select">
+                        <option value=""><?= $escaper->escapeHtml(__('All products')) ?></option>
+                        <option value="missing"><?= $escaper->escapeHtml(__('Missing or empty field')) ?></option>
+                        <?php if ($showCategories): ?>
+                            <option value="uncategorized"><?= $escaper->escapeHtml(__('No categories')) ?></option>
+                        <?php endif; ?>
+                        <option value="changed"><?= $escaper->escapeHtml(__('Pending edits')) ?></option>
+                    </select>
+                </label>
+                <button type="button" class="kk-clear-filters action-tertiary">
+                    <?= $escaper->escapeHtml(__('Clear filters')) ?>
+                </button>
+                <span class="kk-visible kk-muted" role="status"></span>
+            </div>
+            <div class="kk-tools">
+                <strong class="kk-checked"></strong>
+                <select class="kk-op admin__control-select"
+                        aria-label="<?= $escaper->escapeHtmlAttr(__('Bulk operation')) ?>">
+                    <?php if ($block->getData('can_price')): ?>
+                        <optgroup label="<?= $escaper->escapeHtmlAttr(__('Base price')) ?>">
+                            <?php foreach ([
+                                'increase_percent' => __('Increase price by %'),
+                                'decrease_percent' => __('Decrease price by %'),
+                                'add' => __('Add to price'),
+                                'subtract' => __('Subtract from price'),
+                                'set' => __('Set price')
+                            ] as $key => $label): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($key) ?>">
+                                             <?= $escaper->escapeHtml($label) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </optgroup>
+                    <?php endif; ?>
+                    <option value="prefix"><?= $escaper->escapeHtml(__('Add name prefix')) ?></option>
+                    <option value="suffix"><?= $escaper->escapeHtml(__('Add name suffix')) ?></option>
+                    <option value="replace"><?= $escaper->escapeHtml(__('Find and replace in name')) ?></option>
+                    <option value="status"><?= $escaper->escapeHtml(__('Set status')) ?></option>
+                    <option value="visibility"><?= $escaper->escapeHtml(__('Set visibility')) ?></option>
+                </select>
+                <input class="kk-find admin__control-text" type="text" maxlength="255" hidden
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Find exact text')) ?>"
+                       aria-label="<?= $escaper->escapeHtmlAttr(__('Find exact text')) ?>"/>
+                <input class="kk-value admin__control-text" type="text" maxlength="255"
+                       placeholder="<?= $escaper->escapeHtmlAttr(__('Value')) ?>"
+                       aria-label="<?= $escaper->escapeHtmlAttr(__('Value or replacement')) ?>"/>
+                <?php foreach (['status', 'visibility'] as $field): ?>
+                    <select class="admin__control-select" data-options="<?= $escaper->escapeHtmlAttr($field) ?>"
+                            aria-label="<?= $escaper->escapeHtmlAttr($labels[$field]) ?>" hidden>
+                        <?php foreach ($columnOptions[$field] as $key => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($key) ?>">
+                                <?= $escaper->escapeHtml($label) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                <?php endforeach; ?>
+                <button type="button" class="kk-fill action-secondary">
+                    <?= $escaper->escapeHtml(__('Fill checked rows')) ?>
+                </button>
+                <button type="button" class="kk-revert action-tertiary">
+                    <?= $escaper->escapeHtml(__('Reset checked rows')) ?>
+                </button>
+            </div>
+            <div class="kk-grid-tools">
+                <details class="kk-sheet">
+                    <summary><?= $escaper->escapeHtml(__('Paste or import by SKU')) ?></summary>
+                    <div>
+                        <label for="kk-sheet">
+                            <?= $escaper->escapeHtml(__('Paste tab-separated rows with SKU as the first header.')) ?>
+                            <?= $escaper->escapeHtml(__('SKU matching is case-sensitive across the full selection.')) ?>
+                        </label>
+                        <p class="kk-muted">
+                            <?= $escaper->escapeHtml(__(
+                                'Available headers besides SKU are %1.',
+                                implode(', ', array_keys($labels))
+                            )) ?>
+                        </p>
+                        <textarea id="kk-sheet" class="admin__control-textarea" rows="4" maxlength="32768"
+                            placeholder="<?= $escaper->escapeHtmlAttr($sheetExample) ?>"></textarea>
+                        <button type="button" class="kk-paste action-secondary">
+                            <?= $escaper->escapeHtml(__('Validate and fill cells')) ?>
+                        </button>
+                        <div class="kk-file-panel">
+                            <label class="kk-control" for="kk-sheet-file">
+                                <span><?= $escaper->escapeHtml(__('Spreadsheet file')) ?></span>
+                                <input type="file" id="kk-sheet-file"
+                                       accept=".csv,.tsv,.txt" aria-describedby="kk-sheet-file-help"/>
+                            </label>
+                            <small id="kk-sheet-file-help">
+                                <?= $escaper->escapeHtml($helpText['file']) ?>
+                                <?= $escaper->escapeHtml(__('Use the exact headers shown above, starting with SKU.')) ?>
+                            </small>
+                            <button type="button" class="kk-import action-secondary" disabled>
+                                <?= $escaper->escapeHtml(__('Validate and fill from file')) ?>
+                            </button>
+                        </div>
+                        <span class="kk-match-result" role="status"></span>
+                    </div>
+                </details>
+                <details class="kk-keyboard">
+                    <summary><?= $escaper->escapeHtml(__('Keyboard shortcuts')) ?></summary>
+                    <p><?= $escaper->escapeHtml($helpText['keyboardMovement']) ?></p>
+                    <p><?= $escaper->escapeHtml($helpText['keyboardRange']) ?></p>
+                    <p><?= $escaper->escapeHtml(__('Press Escape in a text cell to restore its original value.')) ?></p>
+                </details>
+                <button type="button" class="kk-fill-range action-secondary" disabled>
+                    <?= $escaper->escapeHtml(__('Fill selected range')) ?>
+                </button>
+                <span class="kk-range-size kk-muted" role="status"></span>
+            </div>
+            <div class="kk-scroll" tabindex="0"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Product grid')) ?>">
+                <table class="kk-table kk-products">
+                    <thead><tr>
+                        <th scope="col">
+                            <input class="kk-all" type="checkbox" checked
+                                   aria-label="<?= $escaper->escapeHtmlAttr(__('Check all visible rows')) ?>"/>
+                        </th>
+                        <th scope="col"><?= $escaper->escapeHtml(__('Product')) ?></th>
+                        <?php foreach ($labels as $field => $label): ?>
+                            <th scope="col" data-column="<?= $escaper->escapeHtmlAttr($field) ?>">
+                                <?= $escaper->escapeHtml($label) ?>
+                            </th>
+                        <?php endforeach; ?>
+                        <?php if ($showPricing): ?>
+                            <th scope="col"><?= $escaper->escapeHtml(__('Effective pricing')) ?></th>
+                        <?php endif; ?>
+                        <?php if ($showInventory): ?>
+                            <th scope="col"><?= $escaper->escapeHtml(__('MSI inventory')) ?></th>
+                        <?php endif; ?>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($rows as $id => $row): ?>
+                        <?php
+                        $categoryIds = implode(',', array_keys($row['categories'] ?? []));
+                        $productUrl = $block->getUrl('catalog/product/edit', ['id' => $id, 'store' => $storeId]);
+                        ?>
+                        <tr data-product="<?= (int)$id ?>" data-sku="<?= $escaper->escapeHtmlAttr($row['sku']) ?>"
+                            data-name="<?= $escaper->escapeHtmlAttr($row['values']['name'] ?? '') ?>"
+                            data-categories="<?= $escaper->escapeHtmlAttr($categoryIds) ?>">
+                            <td>
+                                <input type="checkbox" class="kk-pick" checked
+                                       aria-label="<?= $escaper->escapeHtmlAttr(__('Select %1', $row['sku'])) ?>"/>
+                            </td>
+                            <th scope="row">
+                                <a
+                                   href="<?= $escaper->escapeUrl($productUrl) ?>">
+                                    <?= $escaper->escapeHtml($row['sku']) ?>
+                                </a>
+                                <small><?= $escaper->escapeHtml(__($row['type'])) ?></small>
+                                <?php foreach ($relations as $relation => $caption): ?>
+                                    <?php if (!empty($row[$relation])): ?>
+                                        <details class="kk-related">
+                                            <summary>
+                                                <?= $escaper->escapeHtml(__(
+                                                    '%1 (%2)',
+                                                    $caption,
+                                                    count($row[$relation])
+                                                )) ?>
+                                            </summary>
+                                            <ul>
+                                                <?php foreach ($row[$relation] as $relatedId => $relatedSku): ?>
+                                                    <?php
+                                                    $relatedUrl = $block->getUrl('catalog/product/edit', [
+                                                        'id' => $relatedId,
+                                                        'store' => $storeId
+                                                    ]);
+                                                    ?>
+                                                    <li>
+                                                        <a
+                                                           href="<?= $escaper->escapeUrl($relatedUrl) ?>">
+                                                            <?= $escaper->escapeHtml($relatedSku) ?>
+                                                        </a>
+                                                    </li>
+                                                <?php endforeach; ?>
+                                            </ul>
+                                        </details>
+                                    <?php endif; ?>
+                                <?php endforeach; ?>
+                            </th>
+                            <?php foreach ($labels as $field => $label): ?>
+                                <?php
+                                $value = (string)($row['values'][$field] ?? '');
+                                $options = $columnOptions[$field];
+                                $input = $columnInputs[$field];
+                                $initialValue = (string)($initial[$id][$field] ?? $value);
+                                $inherited = $row['inherited'][$field] ?? null;
+                                $fallback = $inherited !== null && array_key_exists($field, $row['fallback'] ?? [])
+                                    ? $fields->display($field, (string)$row['fallback'][$field]) : '';
+                                $cellLabel = __('%1 · %2', $row['sku'], $label);
+                                $cellId = 'kk-cell-' . (int)$id . '-' . $field;
+                                $description = $cellId . '-help';
+                                $missing = array_key_exists($field, $row['values']) && trim($value) === '';
+                                $hasInitial = array_key_exists($field, $initial[$id] ?? []);
+                                $isMultiple = $input === 'multiselect';
+                                $selectClass = $isMultiple ? 'admin__control-multiselect' : 'admin__control-select';
+                                $emptyOption = !$columnRequired[$field] && !$isMultiple && $value !== '';
+                                $displayValue = $value === '' ? __('No value') : $value;
+                                $textareaValue = str_starts_with($value, "\n") ? "\n" . $value : $value;
+                                $isDecimal = $input === 'number' || $field === 'price';
+                                $choiceValues = $input === 'multiselect' ? explode(',', $value) : [$value];
+                                $isMembership = $field === 'category_ids' || $field === 'website_ids';
+                                ?>
+                                <td data-cell="<?= $escaper->escapeHtmlAttr($field) ?>"
+                                    data-value="<?= $escaper->escapeHtmlAttr($value) ?>"
+                                    data-label="<?= $escaper->escapeHtmlAttr($label) ?>"
+                                    data-missing="<?= $missing ? '1' : '0' ?>">
+                                    <?php if (isset($row['blocked'][$field])): ?>
+                                        <span class="kk-readonly">
+                                            <?= $escaper->escapeHtml($fields->display($field, $value)) ?>
+                                        </span>
+                                        <small><?= $escaper->escapeHtml($row['blocked'][$field]) ?></small>
+                                    <?php else: ?>
+                                        <div class="kk-cell-control"
+                                             data-initial="<?= $escaper->escapeHtmlAttr($initialValue) ?>"
+                                             data-has-initial="<?= $hasInitial ? '1' : '0' ?>"
+                                             data-fallback="<?= $escaper->escapeHtmlAttr($fallback) ?>"
+                                             data-inherited="<?= $inherited === null ? '' : (int)$inherited ?>">
+                                            <?php if ($options || in_array($input, ['select', 'multiselect'], true)): ?>
+                                                <select id="<?= $escaper->escapeHtmlAttr($cellId) ?>"
+                                                        class="<?= $escaper->escapeHtmlAttr($selectClass) ?>"
+                                                        data-field="<?= $escaper->escapeHtmlAttr($field) ?>"
+                                                        aria-label="<?= $escaper->escapeHtmlAttr($cellLabel) ?>"
+                                                        aria-describedby="<?= $escaper->escapeHtmlAttr($description) ?>"
+                                                        <?= $input === 'multiselect' ? 'multiple size="3"' : '' ?>>
+                                                    <?php if ($emptyOption): ?>
+                                                        <option value="">
+                                                            <?= $escaper->escapeHtml(__('No value')) ?>
+                                                        </option>
+                                                    <?php endif; ?>
+                                                    <?php if (!isset($options[$value]) && $input !== 'multiselect'): ?>
+                                                        <option value="<?=
+                                                            $escaper->escapeHtmlAttr($value)
+                                                        ?>" selected>
+                                                            <?= $escaper->escapeHtml($displayValue) ?>
+                                                        </option>
+                                                    <?php endif; ?>
+                                                    <?php foreach ($options as $key => $text): ?>
+                                                        <?php
+                                                        $isSelected = in_array((string)$key, $choiceValues, true);
+                                                        ?>
+                                                        <option value="<?= $escaper->escapeHtmlAttr($key) ?>"
+                                                            <?= $isSelected ? 'selected' : '' ?>>
+                                                            <?= $escaper->escapeHtml($text) ?>
+                                                        </option>
+                                                    <?php endforeach; ?>
+                                                </select>
+                                            <?php elseif ($input === 'textarea'): ?>
+                                                <textarea
+                                                    id="<?= $escaper->escapeHtmlAttr($cellId) ?>"
+                                                    class="admin__control-textarea" rows="3"
+                                                    data-field="<?= $escaper->escapeHtmlAttr($field) ?>"
+                                                    aria-label="<?= $escaper->escapeHtmlAttr($cellLabel) ?>"
+                                                    aria-describedby="<?= $escaper->escapeHtmlAttr($description) ?>"
+                                                ><?= $escaper->escapeHtml($textareaValue) ?></textarea>
+                                            <?php else: ?>
+                                                <input id="<?= $escaper->escapeHtmlAttr($cellId) ?>" type="text"
+                                                       class="admin__control-text"
+                                                       <?= $isDecimal ? 'inputmode="decimal"' : '' ?>
+                                                       <?= $field === 'name' ? 'maxlength="255"' : '' ?>
+                                                       data-field="<?= $escaper->escapeHtmlAttr($field) ?>"
+                                                       aria-label="<?= $escaper->escapeHtmlAttr($cellLabel) ?>"
+                                                       aria-describedby="<?= $escaper->escapeHtmlAttr($description) ?>"
+                                                       value="<?= $escaper->escapeHtmlAttr($value) ?>"/>
+                                            <?php endif; ?>
+                                            <?php if ($isMembership): ?>
+                                                <button type="button" class="kk-pick-membership action-tertiary"
+                                                        aria-label="<?= $escaper->escapeHtmlAttr(__(
+                                                            'Find by name or ID for %1',
+                                                            $cellLabel
+                                                        )) ?>"
+                                                        aria-haspopup="dialog" aria-controls="kk-membership" hidden>
+                                                    <?= $escaper->escapeHtml(__('Find by name or ID')) ?>
+                                                </button>
+                                            <?php endif; ?>
+                                            <?php if ($inherited !== null): ?>
+                                                <div class="kk-inheritance">
+                                                    <small class="kk-inheritance-state"></small>
+                                                    <button type="button" class="kk-inherit action-tertiary"></button>
+                                                </div>
+                                            <?php endif; ?>
+                                        </div>
+                                    <?php endif; ?>
+                                    <div id="<?= $escaper->escapeHtmlAttr($description) ?>">
+                                        <?php if (!empty($row['scope'][$field])): ?>
+                                            <small><?= $escaper->escapeHtml($row['scope'][$field]) ?></small>
+                                        <?php endif; ?>
+                                        <?php if ($isMembership): ?>
+                                            <small><?= $escaper->escapeHtml($helpText['listIds']) ?></small>
+                                        <?php elseif ($field === 'tier_price'): ?>
+                                            <small><?= $escaper->escapeHtml($helpText['priceTiers']) ?></small>
+                                        <?php elseif ($input === 'date'): ?>
+                                            <small>
+                                                <?= $escaper->escapeHtml($helpText['date']) ?>
+                                            </small>
+                                        <?php endif; ?>
+                                        <small class="kk-cell-error" hidden></small>
+                                    </div>
+                                </td>
+                            <?php endforeach; ?>
+                            <?php if ($showPricing): ?>
+                                <td class="kk-diagnostic"><?= $escaper->escapeHtml($row['insights'] ?? '') ?></td>
+                            <?php endif; ?>
+                            <?php if ($showInventory): ?>
+                                <td class="kk-diagnostic"><?= $escaper->escapeHtml($row['inventory'] ?? '') ?></td>
+                            <?php endif; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <p class="kk-empty" hidden><?= $escaper->escapeHtml(__('No products match these filters.')) ?></p>
+            <div class="kk-foot">
+                <div>
+                    <strong class="kk-count" role="status"></strong>
+                    <small>
+                        <?= $escaper->escapeHtml(__('Review includes pending edits across the full selection.')) ?>
+                    </small>
+                </div>
+                <?php if ($block->getData('can_price') && isset($labels['price'])): ?>
+                    <label for="kk-rounding" class="kk-control">
+                        <span><?= $escaper->escapeHtml(__('Base price rounding')) ?></span>
+                        <select id="kk-rounding" class="admin__control-select">
+                            <option value=""><?= $escaper->escapeHtml(__('Keep entered precision')) ?></option>
+                            <?php foreach (['0.01', '0.05', '0.10', '1.00'] as $step): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($step) ?>">
+                                    <?= $escaper->escapeHtml(__('Nearest %1', $step)) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                <?php endif; ?>
+                <button class="kk-preview action-primary" type="button" disabled>
+                    <?= $escaper->escapeHtml(__('Review changes')) ?>
+                </button>
+            </div>
+        </div>
+        <div class="kk-review" hidden>
+            <h2 tabindex="-1"></h2>
+            <p><?= $escaper->escapeHtml(__('A change to any reviewed value before application stops the batch.')) ?></p>
+            <div class="kk-review-approval message message-warning" hidden>
+                <?= $escaper->escapeHtml(__('These changes require approval from a second reviewer.')) ?>
+                <?php if (!$block->getData('can_save')): ?>
+                    <?= $escaper->escapeHtml($helpText['approval']) ?>
+                <?php endif; ?>
+            </div>
+            <div class="kk-review-revision message message-notice" hidden>
+                <?= $escaper->escapeHtml(__('Save this revision, then queue it from Drafts & Jobs.')) ?>
+                <?= $escaper->escapeHtml(__('Saving the revision clears any previous approval.')) ?>
+            </div>
+            <div class="kk-recovery message message-warning" hidden>
+                <?= $escaper->escapeHtml($helpText['recovery']) ?>
+            </div>
+            <details class="kk-pricing-notes" hidden>
+                <summary><?= $escaper->escapeHtml(__('Effective pricing notes')) ?></summary>
+                <ul></ul>
+            </details>
+            <div class="kk-review-tools">
+                <label for="kk-risk" class="kk-control">
+                    <span><?= $escaper->escapeHtml(__('Review filter')) ?></span>
+                    <select id="kk-risk" class="admin__control-select">
+                        <option value=""><?= $escaper->escapeHtml(__('All edits')) ?></option>
+                        <?php foreach ($risks as $risk => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($risk) ?>">
+                                <?= $escaper->escapeHtml($label) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+                <span class="kk-review-count kk-muted" role="status"></span>
+                <button type="button" class="kk-remove action-secondary" disabled>
+                    <?= $escaper->escapeHtml(__('Remove checked products’ edits and re-review')) ?>
+                </button>
+            </div>
+            <div class="kk-scroll kk-review-scroll" role="region" tabindex="0"
+                 aria-label="<?= $escaper->escapeHtmlAttr(__('Reviewed changes')) ?>">
+                <table class="kk-table" role="table">
+                    <thead role="rowgroup"><tr role="row">
+                        <?php foreach ([
+                            'remove' => __('Remove edits'),
+                            'sku' => __('SKU'),
+                            'scope' => __('Field and scope'),
+                            'before' => __('Current value'),
+                            'after' => __('Proposed value'),
+                            'flags' => __('Review flags')
+                        ] as $key => $label): ?>
+                            <th scope="col" role="columnheader" id="kk-review-<?= $escaper->escapeHtmlAttr($key) ?>">
+                                 <?= $escaper->escapeHtml($label) ?>
+                            </th>
+                        <?php endforeach; ?>
+                    </tr></thead>
+                    <tbody role="rowgroup"></tbody>
+                </table>
+            </div>
+            <p class="kk-review-empty" hidden><?= $escaper->escapeHtml(__('No edits match this review filter.')) ?></p>
+            <div class="kk-foot">
+                <button class="kk-back action-secondary" type="button">
+                    <?= $escaper->escapeHtml(__('Back to editing')) ?>
+                </button>
+                <?php if ($block->getData('can_apply')): ?>
+                    <button class="kk-apply action-primary" type="button">
+                        <?= $escaper->escapeHtml(__('Apply reviewed changes')) ?>
+                    </button>
+                <?php elseif (!$block->getData('can_save')): ?>
+                    <strong><?= $escaper->escapeHtml(__('Your role can review these changes.')) ?></strong>
+                <?php endif; ?>
+            </div>
+            <?php if ($block->getData('can_save')): ?>
+                <div class="kk-save-panel">
+                    <label for="kk-job-title" class="kk-control">
+                        <span><?= $escaper->escapeHtml(__('Draft title')) ?></span>
+                        <input type="text" class="admin__control-text" id="kk-job-title" required maxlength="120"
+                               value="<?= $escaper->escapeHtmlAttr($block->getData('title') ?? '') ?>"/>
+                    </label>
+                    <?php if ($block->getData('can_schedule')): ?>
+                        <label for="kk-schedule" class="kk-control">
+                            <span><?= $escaper->escapeHtml(__('Schedule for (UTC, optional)')) ?></span>
+                            <input type="datetime-local" class="admin__control-text" id="kk-schedule"
+                                   value="<?= $escaper->escapeHtmlAttr($schedule) ?>"/>
+                        </label>
+                    <?php endif; ?>
+                    <button class="kk-save action-secondary" type="button">
+                        <?= $escaper->escapeHtml(__('Save draft')) ?>
+                    </button>
+                    <small>
+                        <?= $escaper->escapeHtml(__('Open Drafts & Jobs to submit, approve or queue saved work.')) ?>
+                    </small>
+                </div>
+            <?php endif; ?>
+        </div>
+    </fieldset>
+    <dialog class="kk-membership" id="kk-membership" aria-labelledby="kk-picker-title">
+        <h2 id="kk-picker-title"></h2>
+        <p class="kk-picker-current kk-muted"></p>
+        <label class="kk-control" for="kk-picker-operation">
+            <span><?= $escaper->escapeHtml(__('Membership operation')) ?></span>
+            <select id="kk-picker-operation" class="admin__control-select">
+                <option value="+"><?= $escaper->escapeHtml(__('Add to current assignments (+)')) ?></option>
+                <option value="-"><?= $escaper->escapeHtml(__('Remove from current assignments (-)')) ?></option>
+                <option value=""><?= $escaper->escapeHtml(__('Replace current assignments')) ?></option>
+            </select>
+        </label>
+        <label class="kk-control" for="kk-picker-search">
+            <span><?= $escaper->escapeHtml(__('Search by name or ID')) ?></span>
+            <input id="kk-picker-search" type="search" class="admin__control-text" maxlength="100"
+                   aria-controls="kk-picker-results" autocomplete="off" autofocus/>
+        </label>
+        <p class="kk-picker-status" role="status"></p>
+        <ul id="kk-picker-results" class="kk-picker-results"></ul>
+        <label class="kk-control" for="kk-picker-value">
+            <span><?= $escaper->escapeHtml(__('IDs for this operation')) ?></span>
+            <input id="kk-picker-value" type="text" class="admin__control-text" autocomplete="off"
+                   aria-describedby="kk-picker-grammar"/>
+        </label>
+        <small id="kk-picker-grammar">
+            <?= $escaper->escapeHtml(__('Separate IDs with commas. For an empty replacement, leave the IDs blank.')) ?>
+        </small>
+        <div class="kk-picker-actions">
+            <button type="button" class="kk-picker-cancel action-secondary">
+                <?= $escaper->escapeHtml(__('Cancel')) ?>
+            </button>
+            <button type="button" class="kk-picker-stage action-primary">
+                <?= $escaper->escapeHtml(__('Put IDs in cell')) ?>
+            </button>
+        </div>
+    </dialog>
+    <div class="kk-done" hidden>
+        <h2 tabindex="-1"></h2>
+        <div class="kk-applied" hidden>
+            <p><?= $escaper->escapeHtml($helpText['applied']) ?></p>
+            <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('*/*/history')) ?>">
+                <?= $escaper->escapeHtml(__('View batch history')) ?>
+            </a>
+        </div>
+        <div class="kk-stored" hidden>
+            <p><?= $escaper->escapeHtml(__('Open Drafts & Jobs to continue with this draft.')) ?></p>
+            <a class="kk-draft-link action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('*/*/jobs')) ?>">
+                <?= $escaper->escapeHtml(__('View saved draft')) ?>
+            </a>
+        </div>
+    </div>
+</section>

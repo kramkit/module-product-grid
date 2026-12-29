@@ -1,0 +1,17 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:ObjectManager/etc/config.xsd">
+    <type name="KramKit\ProductGrid\Model\Fields">
+        <arguments>
+            <argument name="metadata" xsi:type="object">KramKit\ProductGrid\Model\Attribute\Metadata</argument>
+            <argument name="tiers" xsi:type="object">KramKit\ProductGrid\Model\Attribute\Tiers</argument>
+            <argument name="relations" xsi:type="object">KramKit\ProductGrid\Model\Relations</argument>
+        </arguments>
+    </type>
+    <type name="KramKit\ProductGrid\Model\Access">
+        <arguments>
+            <argument name="worker" xsi:type="object">KramKit\ProductGrid\Model\WorkerIdentity</argument>
+            <argument name="config" xsi:type="object">Magento\Framework\App\Config\ScopeConfigInterface</argument>
+            <argument name="auth" xsi:type="object">Magento\Backend\Model\Auth\Session\Proxy</argument>
+        </arguments>
+    </type>
+</config>

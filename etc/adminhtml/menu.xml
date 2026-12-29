@@ -1,0 +1,9 @@
+<?xml version="1.0"?>
+<config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Backend:etc/menu.xsd">
+    <menu>
+        <add id="KramKit_ProductGrid::history" title="Bulk Edit History" translate="title" module="KramKit_ProductGrid"
+             parent="Magento_Catalog::inventory" sortOrder="15" action="kramkit_productgrid/editor/history" resource="KramKit_ProductGrid::view"/>
+        <add id="KramKit_ProductGrid::start" title="Product Bulk Editor" translate="title" module="KramKit_ProductGrid" parent="Magento_Catalog::inventory" sortOrder="12" action="kramkit_productgrid/editor/start" resource="KramKit_ProductGrid::view"/>
+        <add id="KramKit_ProductGrid::jobs" title="Bulk Edit Jobs" translate="title" module="KramKit_ProductGrid" parent="Magento_Catalog::inventory" sortOrder="13" action="kramkit_productgrid/editor/jobs" resource="KramKit_ProductGrid::view"/>
+    </menu>
+</config>
