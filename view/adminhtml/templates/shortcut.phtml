@@ -1,0 +1,13 @@
+<?php
+/** @var \Magento\Framework\Escaper $escaper */
+?>
+<div hidden data-mage-init='{"KramKit_ProductGrid/js/shortcut":{}}'>
+    <input type="checkbox" class="admin__control-checkbox" id="kk-native-shortcut" aria-keyshortcuts="Alt+Shift+E"
+           aria-describedby="kk-native-shortcut-help"/>
+    <label class="admin__field-label" for="kk-native-shortcut">
+        <span><?= $escaper->escapeHtml(__('Enable bulk edit shortcut')) ?></span>
+    </label>
+    <p id="kk-native-shortcut-help">
+        <?= $escaper->escapeHtml(__('Select products and press Alt + Shift + E to open the bulk editor.')) ?>
+    </p>
+</div>

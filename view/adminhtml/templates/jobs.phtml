@@ -1,0 +1,431 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$jobs = $block->getData('jobs') ?? [];
+$job = $block->getData('job');
+$page = max(1, (int)$block->getData('page'));
+$more = (bool)$block->getData('more');
+$actions = $block->getData('actions') ?? [];
+$chunks = $block->getData('chunks') ?? [];
+$fields = $block->getData('fields') ?? [];
+$history = $block->getData('history');
+$canSchedule = $block->getData('can_schedule');
+$jobsRoute = '*/*/jobs';
+$jobId = (int)($job['job_id'] ?? 0);
+$issues = (bool)$block->getData('issues');
+$jobParams = $job ? ['id' => $jobId, 'issues' => (int)$issues] : [];
+$schedule = str_replace(' ', 'T', $job['schedule_at'] ?? '');
+$manage = $block->getUrl('*/*/manage');
+$states = [
+    'selection' => __('Selection saved'),
+    'preparing' => __('Preparing review'),
+    'paused' => __('Paused'),
+    'draft' => __('Draft'),
+    'pending' => __('Awaiting approval'),
+    'approved' => __('Approved'),
+    'queued' => __('Queued'),
+    'attention' => __('Needs attention'),
+    'complete' => __('Complete'),
+    'cancelled' => __('Canceled'),
+    'ready' => __('Ready'),
+    'changed' => __('Applied'),
+    'skipped' => __('Skipped'),
+    'conflicted' => __('Conflict'),
+    'failed' => __('Failed')
+];
+$counters = [
+    'total' => __('Selected'),
+    'prepared' => __('Prepared'),
+    'changed' => __('Changed'),
+    'skipped' => __('Skipped'),
+    'conflicted' => __('Conflicted'),
+    'failed' => __('Failed')
+];
+$riskLabels = [
+    'decrease' => __('Price decrease'),
+    'zero' => __('Zero price'),
+    'disabled' => __('Product disabled'),
+    'hidden' => __('Product hidden'),
+    'sensitive' => __('Sensitive change')
+];
+$actionCopy = [
+    'revise' => [__('Revise draft'), __('Open the draft in the editor and prepare a new review.')],
+    'submit' => [__('Submit for approval'), __('Send this version to an eligible second reviewer.')],
+    'approve' => [__('Approve this version'), __('Approve the exact reviewed changes shown on this job.')],
+    'queue' => [
+        empty($job['schedule_at']) ? __('Queue job') : __('Queue scheduled job'),
+        __('Magento cron processes the approved changes in reviewed groups.')
+    ],
+    'resume' => [__('Resume preparation'), __('Continue preparing the remaining products from the saved selection.')],
+    'retry' => [__('Retry eligible work'), __('Requeue work that can be retried safely.')],
+    'cancel' => [__('Cancel job'), __('Stop work that is still pending. Applied changes remain in Bulk Edit History.')]
+];
+$helpText = [
+    'visibility' => __(
+        'Visibility uses 1 for Not Visible Individually, 2 for Catalog, 3 for Search, and 4 for Catalog and Search.'
+    ),
+];
+?>
+<section class="kk-grid kk-jobs">
+    <div class="kk-top">
+        <nav aria-label="<?= $escaper->escapeHtmlAttr(__('Product Grid navigation')) ?>">
+            <?php if ($job): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl($jobsRoute)) ?>">
+                    <?= $escaper->escapeHtml(__('All drafts & jobs')) ?>
+                </a>
+            <?php endif; ?>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/start')) ?>">
+                <?= $escaper->escapeHtml(__('New selection')) ?>
+            </a>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('catalog/product/index')) ?>">
+                <?= $escaper->escapeHtml(__('Products')) ?>
+            </a>
+            <?php if ($history): ?>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/history')) ?>">
+                    <?= $escaper->escapeHtml(__('Bulk Edit History')) ?>
+                </a>
+            <?php endif; ?>
+        </nav>
+        <a class="action-secondary"
+           href="<?= $escaper->escapeUrl($block->getUrl($jobsRoute, $jobParams + ['p' => $page])) ?>">
+            <?= $escaper->escapeHtml(__('Refresh status')) ?>
+        </a>
+    </div>
+    <?php if (!$job): ?>
+        <?php if (!$jobs): ?>
+            <div class="kk-job-panel">
+                <p><?= $escaper->escapeHtml(__('No drafts or jobs on this page.')) ?></p>
+                <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/start')) ?>">
+                    <?= $escaper->escapeHtml(__('Start a selection')) ?>
+                </a>
+            </div>
+        <?php else: ?>
+            <div class="kk-scroll" tabindex="0" aria-label="<?= $escaper->escapeHtmlAttr(__('Drafts and jobs')) ?>">
+                <table class="kk-table kk-job-list">
+                    <thead><tr>
+                        <?php foreach ([
+                            __('Draft or job'), __('Status'), __('Products'), __('Progress'), __('Updated (UTC)')
+                        ] as $label): ?>
+                            <th scope="col"><?= $escaper->escapeHtml($label) ?></th>
+                        <?php endforeach; ?>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($jobs as $item): ?>
+                        <?php
+                        $itemUrl = $block->getUrl($jobsRoute, ['id' => (int)$item['job_id']]);
+                        $itemState = (string)$item['state'];
+                        $progress = (int)$item['changed'] + (int)$item['skipped']
+                            + (int)$item['conflicted'] + (int)$item['failed'];
+                        ?>
+                        <tr>
+                            <th scope="row">
+                                <a
+                                   href="<?= $escaper->escapeUrl($itemUrl) ?>">
+                                    <?= $escaper->escapeHtml($item['title']) ?>
+                                </a>
+                                <small><?= $escaper->escapeHtml(__('Job #%1', (int)$item['job_id'])) ?></small>
+                            </th>
+                            <td>
+                                <span class="kk-job-state" data-state="<?= $escaper->escapeHtmlAttr($itemState) ?>">
+                                    <?= $escaper->escapeHtml($states[$itemState] ?? $itemState) ?>
+                                </span>
+                            </td>
+                            <td><?= (int)$item['total'] ?></td>
+                            <td>
+                                <?= $escaper->escapeHtml(__('%1 prepared', (int)$item['prepared'])) ?>
+                                <small><?= $escaper->escapeHtml(__('%1 processed', $progress)) ?></small>
+                            </td>
+                            <td><?= $escaper->escapeHtml($item['updated_at']) ?></td>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+        <?php endif; ?>
+    <?php else: ?>
+        <?php $jobState = (string)$job['state']; ?>
+        <section class="kk-job-panel">
+            <div class="kk-job-header">
+                <div>
+                    <span class="kk-muted"><?= $escaper->escapeHtml(__('Job #%1', $jobId)) ?></span>
+                    <h2><?= $escaper->escapeHtml($job['title']) ?></h2>
+                </div>
+                <span class="kk-job-state" data-state="<?= $escaper->escapeHtmlAttr($jobState) ?>">
+                    <?= $escaper->escapeHtml($states[$jobState] ?? $jobState) ?>
+                </span>
+            </div>
+            <dl class="kk-job-counters">
+                <?php foreach ($counters as $key => $label): ?>
+                    <div>
+                        <dt><?= $escaper->escapeHtml($label) ?></dt>
+                        <dd><?= (int)$job[$key] ?></dd>
+                    </div>
+                <?php endforeach; ?>
+            </dl>
+            <dl class="kk-job-times">
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Updated (UTC)')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($job['updated_at']) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Schedule (UTC)')) ?></dt>
+                    <dd><?= $escaper->escapeHtml($job['schedule_at'] ?: __('Run after queueing')) ?></dd>
+                </div>
+                <div>
+                    <dt><?= $escaper->escapeHtml(__('Approval')) ?></dt>
+                    <dd>
+                        <?php if ($job['reviewer_id'] && $job['approved_hash'] === $job['fingerprint']): ?>
+                            <?= $escaper->escapeHtml(__('Approved by Admin #%1', $job['reviewer_id'])) ?>
+                        <?php elseif ($job['requires_review']): ?>
+                            <?= $escaper->escapeHtml(__('Second reviewer required')) ?>
+                        <?php else: ?>
+                            <?= $escaper->escapeHtml(__('No second reviewer required')) ?>
+                        <?php endif; ?>
+                    </dd>
+                </div>
+            </dl>
+            <?php if (!empty($job['message'])): ?>
+                <p class="kk-job-message"><?= $escaper->escapeHtml($job['message']) ?></p>
+            <?php endif; ?>
+        </section>
+        <?php if (in_array('prepare', $actions, true) && $fields): ?>
+            <section class="kk-job-panel">
+                <h3><?= $escaper->escapeHtml(__('Prepare selection')) ?></h3>
+                <?php if (!empty($job['scope_label'])): ?>
+                    <p class="kk-muted"><?= $escaper->escapeHtml($job['scope_label']) ?></p>
+                <?php endif; ?>
+                <p>
+                    <?= $escaper->escapeHtml(__('Choose one change to preview across the frozen product selection.')) ?>
+                </p>
+                <form class="kk-job-recipe" method="post" action="<?= $escaper->escapeUrl($manage) ?>">
+                    <?= $block->getBlockHtml('formkey') ?>
+                    <input type="hidden" name="job_id" value="<?= (int)$jobId ?>"/>
+                    <input type="hidden" name="fingerprint"
+                               value="<?= $escaper->escapeHtmlAttr($job['fingerprint']) ?>"/>
+                    <input type="hidden" name="operation" value="prepare"/>
+                    <label class="kk-control" for="kk-recipe-title">
+                        <span><?= $escaper->escapeHtml(__('Draft title')) ?></span>
+                        <input id="kk-recipe-title" class="admin__control-text" type="text" name="title" required
+                               maxlength="160" value="<?= $escaper->escapeHtmlAttr($job['title']) ?>"/>
+                    </label>
+                    <label class="kk-control" for="kk-recipe-field">
+                        <span><?= $escaper->escapeHtml(__('Field')) ?></span>
+                        <select id="kk-recipe-field" class="admin__control-select" name="field">
+                            <?php foreach ($fields as $code => $label): ?>
+                                <option value="<?= $escaper->escapeHtmlAttr($code) ?>">
+                                    <?= $escaper->escapeHtml($label) ?>
+                                </option>
+                            <?php endforeach; ?>
+                        </select>
+                    </label>
+                    <label class="kk-control" for="kk-recipe-mode">
+                        <span><?= $escaper->escapeHtml(__('Operation')) ?></span>
+                        <select id="kk-recipe-mode" class="admin__control-select" name="mode">
+                            <option value="set"><?= $escaper->escapeHtml(__('Set value')) ?></option>
+                            <?php if (isset($fields['name'])): ?>
+                                <optgroup label="<?= $escaper->escapeHtmlAttr(__('Name')) ?>">
+                                    <option value="prefix"><?= $escaper->escapeHtml(__('Add prefix')) ?></option>
+                                    <option value="suffix"><?= $escaper->escapeHtml(__('Add suffix')) ?></option>
+                                </optgroup>
+                            <?php endif; ?>
+                            <?php if (isset($fields['price'])): ?>
+                                <optgroup label="<?= $escaper->escapeHtmlAttr(__('Base price')) ?>">
+                                    <option value="add"><?= $escaper->escapeHtml(__('Add amount')) ?></option>
+                                    <option value="subtract"><?= $escaper->escapeHtml(__('Subtract amount')) ?></option>
+                                    <option value="increase_percent">
+                                        <?= $escaper->escapeHtml(__('Increase by %')) ?>
+                                    </option>
+                                    <option value="decrease_percent">
+                                        <?= $escaper->escapeHtml(__('Decrease by %')) ?>
+                                    </option>
+                                </optgroup>
+                            <?php endif; ?>
+                        </select>
+                    </label>
+                    <?php if (isset($fields['price']) || isset($fields['special_price'])): ?>
+                        <label class="kk-control" for="kk-recipe-rounding">
+                            <span><?= $escaper->escapeHtml(__('Price rounding')) ?></span>
+                            <select id="kk-recipe-rounding" class="admin__control-select" name="rounding">
+                                <option value=""><?= $escaper->escapeHtml(__('Keep entered precision')) ?></option>
+                                <?php foreach (['0.01', '0.05', '0.10', '1.00'] as $step): ?>
+                                    <option value="<?= $escaper->escapeHtmlAttr($step) ?>">
+                                        <?= $escaper->escapeHtml(__('Nearest %1', $step)) ?>
+                                    </option>
+                                <?php endforeach; ?>
+                            </select>
+                        </label>
+                    <?php endif; ?>
+                    <?php if ($canSchedule): ?>
+                        <label class="kk-control" for="kk-recipe-schedule">
+                            <span><?= $escaper->escapeHtml(__('Schedule (UTC, optional)')) ?></span>
+                            <input type="datetime-local" id="kk-recipe-schedule" class="admin__control-text"
+                                   name="schedule"
+                                   value="<?= $escaper->escapeHtmlAttr($schedule) ?>"/>
+                        </label>
+                    <?php endif; ?>
+                    <label class="kk-control kk-recipe-value" for="kk-recipe-value">
+                        <span><?= $escaper->escapeHtml(__('Value')) ?></span>
+                        <textarea id="kk-recipe-value" name="value" class="admin__control-textarea" rows="2"
+                                  aria-describedby="kk-recipe-format"></textarea>
+                    </label>
+                    <p id="kk-recipe-format" class="kk-muted">
+                        <?= $escaper->escapeHtml(__('Use the stored option ID for a select field.')) ?>
+                        <?php if (isset($fields['status'])): ?>
+                            <?= $escaper->escapeHtml(__('Status uses 1 for Enabled and 2 for Disabled.')) ?>
+                        <?php endif; ?>
+                        <?php if (isset($fields['visibility'])): ?>
+                            <?= $escaper->escapeHtml($helpText['visibility']) ?>
+                        <?php endif; ?>
+                    </p>
+                    <button type="submit" class="action-primary">
+                        <?= $escaper->escapeHtml(__('Prepare changes')) ?>
+                    </button>
+                </form>
+            </section>
+        <?php endif; ?>
+        <?php $availableActions = array_intersect_key($actionCopy, array_flip($actions)); ?>
+        <?php if ($availableActions): ?>
+            <div class="kk-job-actions">
+                <?php foreach ($availableActions as $operation => [$label, $description]): ?>
+                    <details class="kk-job-action">
+                        <summary><?= $escaper->escapeHtml($label) ?></summary>
+                        <form method="post" action="<?= $escaper->escapeUrl($manage) ?>">
+                            <?= $block->getBlockHtml('formkey') ?>
+                            <input type="hidden" name="job_id" value="<?= (int)$jobId ?>"/>
+                            <input type="hidden" name="fingerprint"
+                               value="<?= $escaper->escapeHtmlAttr($job['fingerprint']) ?>"/>
+                            <input type="hidden" name="operation" value="<?= $escaper->escapeHtmlAttr($operation) ?>"/>
+                            <p><?= $escaper->escapeHtml($description) ?></p>
+                            <?php $buttonClass = $operation === 'cancel' ? 'action-secondary' : 'action-primary'; ?>
+                            <button type="submit" class="<?= $escaper->escapeHtmlAttr($buttonClass) ?>">
+                                <?= $escaper->escapeHtml($label) ?>
+                            </button>
+                        </form>
+                    </details>
+                <?php endforeach; ?>
+            </div>
+        <?php endif; ?>
+        <?php if ($issues || $job['conflicted'] || $job['failed']): ?>
+            <?php $filterUrl = $block->getUrl($jobsRoute, ['id' => $jobId, 'issues' => (int)!$issues]); ?>
+            <p>
+                <a class="action-secondary" href="<?= $escaper->escapeUrl($filterUrl) ?>">
+                    <?= $escaper->escapeHtml($issues ? __('All groups') : __('Only conflicts and failures')) ?>
+                </a>
+            </p>
+        <?php endif; ?>
+        <?php if ($chunks): ?>
+            <p>
+                <?= $escaper->escapeHtml(__(
+                    'Each group commits separately. A conflict leaves the entire group unchanged.'
+                )) ?>
+            </p>
+        <?php endif; ?>
+        <?php foreach ($chunks as $chunk): ?>
+            <?php
+            $chunkState = (string)$chunk['state'];
+            $batchUrl = $block->getUrl('*/*/history', ['batch' => (int)($chunk['batch_id'] ?? 0)]);
+            ?>
+            <section class="kk-job-panel">
+                <div class="kk-job-header">
+                    <h3><?= $escaper->escapeHtml(__('Group #%1', (int)$chunk['chunk_id'])) ?></h3>
+                    <span class="kk-job-state" data-state="<?= $escaper->escapeHtmlAttr($chunkState) ?>">
+                        <?= $escaper->escapeHtml($states[$chunkState] ?? $chunkState) ?>
+                    </span>
+                    <span>
+                        <?= $escaper->escapeHtml(__(
+                            '%1 products · %2 attempts',
+                            $chunk['product_count'],
+                            $chunk['attempts']
+                        )) ?>
+                    </span>
+                    <?php if ($history && !empty($chunk['batch_id'])): ?>
+                        <a
+                           href="<?= $escaper->escapeUrl($batchUrl) ?>">
+                            <?= $escaper->escapeHtml(__('Batch #%1 history', (int)$chunk['batch_id'])) ?>
+                        </a>
+                    <?php endif; ?>
+                </div>
+                <?php if (!empty($chunk['message'])): ?>
+                    <p class="kk-job-message"><?= $escaper->escapeHtml($chunk['message']) ?></p>
+                <?php endif; ?>
+                <?php if (!empty($chunk['manual'])): ?>
+                    <p class="message message-warning">
+                        <?= $escaper->escapeHtml(__(
+                            'Inventory changes require manual reconciliation. Automatic undo is not available.'
+                        )) ?>
+                    </p>
+                <?php endif; ?>
+                <?php if (!empty($chunk['pricing'])): ?>
+                    <details>
+                        <summary><?= $escaper->escapeHtml(__('Guest price estimates at review')) ?></summary>
+                        <ul>
+                            <?php foreach ($chunk['pricing'] as $note): ?>
+                                <li><?= $escaper->escapeHtml($note) ?></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    </details>
+                <?php endif; ?>
+                <?php if (!empty($chunk['cells'])): ?>
+                    <div class="kk-scroll" tabindex="0"
+                         aria-label="<?= $escaper->escapeHtmlAttr(__('Group change review')) ?>">
+                        <table class="kk-table kk-job-review">
+                            <thead><tr>
+                                <?php foreach ([
+                                    __('SKU'),
+                                    __('Field'),
+                                    __('Current value at review'),
+                                    __('Proposed value'),
+                                    __('Review flags')
+                                ] as $label): ?>
+                                    <th scope="col"><?= $escaper->escapeHtml($label) ?></th>
+                                <?php endforeach; ?>
+                            </tr></thead>
+                            <tbody>
+                            <?php foreach ($chunk['cells'] as $index => $cell): ?>
+                                <tr>
+                                    <th scope="row"><?= $escaper->escapeHtml($cell['sku']) ?></th>
+                                    <td>
+                                        <?= $escaper->escapeHtml($cell['field']) ?>
+                                        <?php $cellScope = (string)($chunk['scopes'][$index] ?? ''); ?>
+                                        <?php if ($cellScope !== ''): ?>
+                                            <small><?= $escaper->escapeHtml($cellScope) ?></small>
+                                        <?php endif; ?>
+                                    </td>
+                                    <td><?= $escaper->escapeHtml($cell['before']) ?></td>
+                                    <td><?= $escaper->escapeHtml($cell['after']) ?></td>
+                                    <td>
+                                        <?php foreach ($chunk['risks'][$index] ?? [] as $risk): ?>
+                                            <?php if (isset($riskLabels[$risk])): ?>
+                                                <span class="kk-risk">
+                                                    <?= $escaper->escapeHtml($riskLabels[$risk]) ?>
+                                                </span>
+                                            <?php endif; ?>
+                                        <?php endforeach; ?>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                            </tbody>
+                        </table>
+                    </div>
+                <?php endif; ?>
+            </section>
+        <?php endforeach; ?>
+    <?php endif; ?>
+    <?php if ($page > 1 || $more): ?>
+        <nav class="kk-foot" aria-label="<?= $escaper->escapeHtmlAttr(__('Pagination')) ?>">
+            <?php if ($page > 1): ?>
+                <a class="action-secondary"
+                   href="<?= $escaper->escapeUrl($block->getUrl($jobsRoute, $jobParams + ['p' => $page - 1])) ?>">
+                    <?= $escaper->escapeHtml($job ? __('Previous group') : __('Newer jobs')) ?>
+                </a>
+            <?php endif; ?>
+            <span aria-current="page"><?= $escaper->escapeHtml(__('Page %1', $page)) ?></span>
+            <?php if ($more): ?>
+                <a class="action-secondary"
+                   href="<?= $escaper->escapeUrl($block->getUrl($jobsRoute, $jobParams + ['p' => $page + 1])) ?>">
+                    <?= $escaper->escapeHtml($job ? __('Next group') : __('Older jobs')) ?>
+                </a>
+            <?php endif; ?>
+        </nav>
+    <?php endif; ?>
+</section>

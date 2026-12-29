@@ -1,0 +1,21 @@
+<?xml version="1.0"?>
+<listing xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Ui:etc/ui_configuration.xsd">
+    <listingToolbar name="listing_top">
+        <massaction name="listing_massaction">
+            <action name="kramkit_bulk_edit">
+                <settings>
+                    <url path="kramkit_productgrid/editor/index"/>
+                    <type>kramkit_bulk_edit</type>
+                    <label translate="true">Bulk edit with preview</label>
+                </settings>
+            </action>
+            <action name="kramkit_bulk_job">
+                <settings>
+                    <url path="kramkit_productgrid/editor/capture"/>
+                    <type>kramkit_bulk_job</type>
+                    <label translate="true">Prepare a bulk job</label>
+                </settings>
+            </action>
+        </massaction>
+    </listingToolbar>
+</listing>

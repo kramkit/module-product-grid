@@ -1,0 +1,81 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$helpText = [
+    'skus' => __('Enter up to 50 unique SKUs, one per line. Match uppercase and lowercase letters exactly.'),
+    'jobs' => __('For larger changes, filter Products and choose Prepare a bulk job for up to 100,000 products.'),
+];
+?>
+<section class="kk-start kk-grid">
+    <div class="page-main-actions">
+        <div class="page-actions">
+            <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('catalog/product/index')) ?>">
+                <?= $escaper->escapeHtml(__('Select from Products')) ?>
+            </a>
+            <?php if ($block->getData('jobs')): ?>
+                <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('*/*/jobs')) ?>">
+                    <?= $escaper->escapeHtml(__('Bulk Edit Jobs')) ?>
+                </a>
+            <?php endif; ?>
+            <a class="action-secondary" href="<?= $escaper->escapeUrl($block->getUrl('*/*/history')) ?>">
+                <?= $escaper->escapeHtml(__('History')) ?>
+            </a>
+        </div>
+    </div>
+    <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/open')) ?>"
+          data-mage-init='{"KramKit_ProductGrid/js/editor-presets":{}}'
+          data-preference-key="<?= $escaper->escapeHtmlAttr($block->getData('preference_key') ?? '') ?>">
+        <?= $block->getBlockHtml('formkey') ?>
+        <fieldset class="admin__fieldset">
+            <legend class="admin__legend"><span><?= $escaper->escapeHtml(__('Open products by SKU')) ?></span></legend>
+            <div class="admin__field">
+                <label class="admin__field-label" for="kk-skus"><?= $escaper->escapeHtml(__('Exact SKUs')) ?></label>
+                <div class="admin__field-control">
+                    <textarea id="kk-skus" required name="skus" class="admin__control-textarea" rows="8"></textarea>
+                    <p class="note"><?= $escaper->escapeHtml($helpText['skus']) ?></p>
+                    <?php if ($block->getData('jobs')): ?>
+                        <p><?= $escaper->escapeHtml($helpText['jobs']) ?></p>
+                    <?php endif; ?>
+                </div>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="kk-store"><?= $escaper->escapeHtml(__('Scope')) ?></label>
+                <div class="admin__field-control">
+                    <select id="kk-store" class="admin__control-select" name="store_id" required>
+                        <?php foreach ($block->getData('stores') as $id => $store): ?>
+                            <option value="<?= (int)$id ?>">
+                                <?= $escaper->escapeHtml($store) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
+            </div>
+            <div class="admin__field">
+                <label class="admin__field-label" for="kk-extra">
+                    <?= $escaper->escapeHtml(__('Additional columns')) ?>
+                </label>
+                <div class="admin__field-control">
+                    <select class="admin__control-multiselect" id="kk-extra" name="extras[]" multiple size="9">
+                        <?php foreach ($block->getData('available') as $code => $label): ?>
+                            <option value="<?= $escaper->escapeHtmlAttr($code) ?>">
+                                <?= $escaper->escapeHtml($label) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                    <p><?= $escaper->escapeHtml(__('Optional. Select up to 16 columns.')) ?></p>
+                    <div class="kk-presets" hidden>
+                        <button type="button" class="kk-preset-save action-secondary">
+                            <?= $escaper->escapeHtml(__('Save columns')) ?>
+                        </button>
+                        <button type="button" class="kk-preset-restore action-secondary">
+                            <?= $escaper->escapeHtml(__('Restore columns')) ?>
+                        </button>
+                        <small><?= $escaper->escapeHtml(__('For this scope in this browser.')) ?></small>
+                        <small class="kk-preset-result" role="status"></small>
+                    </div>
+                    <button class="action-primary" type="submit"><?= $escaper->escapeHtml(__('Open editor')) ?></button>
+                </div>
+            </div>
+        </fieldset>
+    </form>
+</section>

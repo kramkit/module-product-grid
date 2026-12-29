@@ -1,0 +1,172 @@
+<?php
+/** @var \Magento\Backend\Block\Template $block */
+/** @var \Magento\Framework\Escaper $escaper */
+$batches = $block->getData('batches');
+$criteria = $block->getData('criteria');
+$page = $criteria['p'];
+?>
+<section class="kk-grid">
+    <div class="kk-top">
+        <a href="<?= $escaper->escapeUrl($block->getUrl('catalog/product/index')) ?>">
+            <?= $escaper->escapeHtml(__('Back to Products')) ?>
+        </a>
+        <?php if ($batches && $block->getData('can_export')): ?>
+            <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/export')) ?>">
+                <?= $block->getBlockHtml('formkey') ?>
+                <?php foreach ($criteria as $key => $value): ?>
+                    <input type="hidden" name="<?= $escaper->escapeHtmlAttr($key) ?>"
+                           value="<?= $escaper->escapeHtmlAttr((string)$value) ?>"/>
+                <?php endforeach; ?>
+                <button type="submit" class="action-secondary">
+                    <?= $escaper->escapeHtml(__('Export this page as CSV')) ?>
+                </button>
+            </form>
+        <?php endif; ?>
+    </div>
+    <form class="kk-top" method="get" action="<?= $escaper->escapeUrl($block->getUrl('*/*/history')) ?>">
+        <div class="admin__field">
+            <label class="admin__field-label" for="kk-history-sku"><?= $escaper->escapeHtml(__('Exact SKU')) ?></label>
+            <div class="admin__field-control">
+                <input class="admin__control-text" id="kk-history-sku" name="sku" maxlength="64"
+                       value="<?= $escaper->escapeHtmlAttr($criteria['sku']) ?>"/>
+            </div>
+        </div>
+        <div class="admin__field">
+            <label class="admin__field-label" for="kk-history-product">
+                <?= $escaper->escapeHtml(__('Product ID')) ?>
+            </label>
+            <div class="admin__field-control">
+                <input class="admin__control-text" id="kk-history-product" name="product_id"
+                       type="number" min="1" max="4294967295" value="<?= $criteria['product_id'] ?: '' ?>"/>
+            </div>
+        </div>
+        <div class="admin__field">
+            <label class="admin__field-label" for="kk-history-batch"><?= $escaper->escapeHtml(__('Batch ID')) ?></label>
+            <div class="admin__field-control">
+                <input class="admin__control-text" id="kk-history-batch" name="batch"
+                       type="number" min="1" max="4294967295" value="<?= $criteria['batch'] ?: '' ?>"/>
+            </div>
+        </div>
+        <button type="submit" class="action-primary"><?= $escaper->escapeHtml(__('Search history')) ?></button>
+        <?php if ($criteria['sku'] !== '' || $criteria['product_id'] || $criteria['batch']): ?>
+            <a href="<?= $escaper->escapeUrl($block->getUrl('*/*/history')) ?>">
+                <?= $escaper->escapeHtml(__('Clear search')) ?>
+            </a>
+        <?php endif; ?>
+    </form>
+    <?php if (!$batches): ?>
+        <p><?= $escaper->escapeHtml(__('No product changes match this page.')) ?></p>
+    <?php endif; ?>
+    <?php foreach ($batches as $batch): ?>
+        <details class="kk-batch"<?= $criteria['batch'] ? ' open' : '' ?>>
+            <summary>
+                <strong><?= $escaper->escapeHtml(__('Batch #%1', $batch['batch_id'])) ?></strong>
+                <?= $escaper->escapeHtml(__(
+                    '%1 UTC · Admin #%2 · Products (%3) · Changes (%4)',
+                    $batch['created_at'],
+                    $batch['admin_id'],
+                    $batch['count'],
+                    count($batch['changes'])
+                )) ?>
+                <?php if ($batch['store_id'] !== null): ?>
+                    <?= $escaper->escapeHtml($batch['store_id'] === 0
+                        ? __('Default scope')
+                        : __('Store view #%1', $batch['store_id'])) ?>
+                <?php endif; ?>
+                <?php if ($batch['manual']): ?>
+                    <span class="kk-badge"><?= $escaper->escapeHtml(__('Manual inventory recovery')) ?></span>
+                <?php endif; ?>
+                <?php if ($batch['undo_of'] || $batch['reversed_by']): ?>
+                    <?php
+                    $relatedId = (int)($batch['undo_of'] ?: $batch['reversed_by']);
+                    $relatedUrl = $block->getUrl('*/*/history', ['_query' => ['batch' => $relatedId]]);
+                    ?>
+                    <a class="kk-badge" href="<?= $escaper->escapeUrl($relatedUrl) ?>">
+                        <?= $escaper->escapeHtml($batch['undo_of']
+                            ? __('Undo of #%1', $relatedId)
+                            : __('Reversed by #%1', $relatedId)) ?>
+                    </a>
+                <?php endif; ?>
+            </summary>
+            <?php if ($batch['manual']): ?>
+                <p><?= $escaper->escapeHtml(__(
+                    'Reconcile source quantities with fulfillment and reservations, then review a new adjustment.'
+                )) ?></p>
+            <?php endif; ?>
+            <?php $status = match ($batch['follow_up']) {
+                'pending' => __('Index and cache refresh pending.'),
+                'scheduled' => __('Refresh queued with Magento’s scheduled indexers.'),
+                'reindex' => __('An affected index needs a full reindex. Check Index Management.'),
+                'failed' => __('Index and cache refresh failed.'),
+                default => null
+            }; ?>
+            <?php if ($status): ?>
+                <p role="status"><?= $escaper->escapeHtml($status) ?></p>
+            <?php endif; ?>
+            <div class="kk-scroll">
+                <table class="kk-table">
+                    <thead><tr>
+                        <?php foreach ([__('SKU'), __('Field'), __('Before'), __('After')] as $label): ?>
+                            <th scope="col"><?= $escaper->escapeHtml($label) ?></th>
+                        <?php endforeach; ?>
+                    </tr></thead>
+                    <tbody>
+                    <?php foreach ($batch['changes'] as $cell): ?>
+                        <tr>
+                            <?php foreach (['sku', 'field', 'before', 'after'] as $column): ?>
+                                <td><?= $escaper->escapeHtml($cell[$column]) ?></td>
+                            <?php endforeach; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
+            <?php if ($batch['can_refresh']): ?>
+                <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/refresh')) ?>">
+                    <?= $block->getBlockHtml('formkey') ?>
+                    <?php foreach ($criteria as $key => $value): ?>
+                        <input type="hidden" name="<?= $escaper->escapeHtmlAttr($key) ?>"
+                               value="<?= $escaper->escapeHtmlAttr((string)$value) ?>"/>
+                    <?php endforeach; ?>
+                    <input type="hidden" name="batch_id" value="<?= (int)$batch['batch_id'] ?>"/>
+                    <button type="submit" class="action-secondary">
+                        <?= $escaper->escapeHtml(__('Retry index and cache refresh')) ?>
+                    </button>
+                </form>
+            <?php endif; ?>
+            <?php if ($batch['can_undo']): ?>
+                <details class="kk-confirm">
+                    <summary><?= $escaper->escapeHtml(__('Undo this batch')) ?></summary>
+                    <form method="post" action="<?= $escaper->escapeUrl($block->getUrl('*/*/undo')) ?>">
+                        <?= $block->getBlockHtml('formkey') ?>
+                        <input type="hidden" name="batch_id" value="<?= (int)$batch['batch_id'] ?>"/>
+                        <p><?= $escaper->escapeHtml(__(
+                            'Undo restores the entire batch if all recorded values still match.'
+                        )) ?></p>
+                        <button type="submit" class="action-primary">
+                            <?= $escaper->escapeHtml(__('Confirm undo of #%1', $batch['batch_id'])) ?>
+                        </button>
+                    </form>
+                </details>
+            <?php endif; ?>
+        </details>
+    <?php endforeach; ?>
+    <nav class="kk-foot" aria-label="<?= $escaper->escapeHtmlAttr(__('History pages')) ?>">
+        <?php if ($page > 1): ?>
+            <a href="<?= $escaper->escapeUrl($block->getUrl(
+                '*/*/history',
+                ['_query' => array_replace($criteria, ['p' => $page - 1])]
+            )) ?>">
+                <?= $escaper->escapeHtml(__('Newer batches')) ?>
+            </a>
+        <?php endif; ?>
+        <?php if ($block->getData('has_next')): ?>
+            <a href="<?= $escaper->escapeUrl($block->getUrl(
+                '*/*/history',
+                ['_query' => array_replace($criteria, ['p' => $page + 1])]
+            )) ?>">
+                <?= $escaper->escapeHtml(__('Older batches')) ?>
+            </a>
+        <?php endif; ?>
+    </nav>
+</section>

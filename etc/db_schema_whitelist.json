@@ -1,0 +1,98 @@
+{
+    "kramkit_product_grid_batch": {
+        "column": {
+            "batch_id": true,
+            "request_id": true,
+            "admin_id": true,
+            "undo_of": true,
+            "changes": true,
+            "created_at": true,
+            "follow_up": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_PRODUCT_GRID_BATCH_REQUEST_ID": true,
+            "KRAMKIT_PRODUCT_GRID_BATCH_UNDO_OF": true
+        }
+    },
+    "kramkit_product_grid_job": {
+        "column": {
+            "job_id": true,
+            "title": true,
+            "admin_id": true,
+            "reviewer_id": true,
+            "state": true,
+            "fingerprint": true,
+            "approved_hash": true,
+            "schedule_at": true,
+            "requires_review": true,
+            "total": true,
+            "prepared": true,
+            "changed": true,
+            "skipped": true,
+            "conflicted": true,
+            "failed": true,
+            "last_id": true,
+            "recipe": true,
+            "lease": true,
+            "expires_at": true,
+            "message": true,
+            "created_at": true,
+            "updated_at": true
+        },
+        "index": {
+            "KRAMKIT_PRODUCT_GRID_JOB_STATE_SCHEDULE_AT": true,
+            "KRAMKIT_PRODUCT_GRID_JOB_ADMIN_ID": true,
+            "KRAMKIT_PRODUCT_GRID_JOB_UPDATED_AT": true
+        },
+        "constraint": {
+            "PRIMARY": true
+        }
+    },
+    "kramkit_product_grid_target": {
+        "column": {
+            "job_id": true,
+            "product_id": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_PRD_GRID_TARGET_JOB_ID_KRAMKIT_PRD_GRID_JOB_JOB_ID": true
+        }
+    },
+    "kramkit_product_grid_chunk": {
+        "column": {
+            "chunk_id": true,
+            "job_id": true,
+            "product_count": true,
+            "payload": true,
+            "digest": true,
+            "state": true,
+            "attempts": true,
+            "batch_id": true,
+            "message": true
+        },
+        "index": {
+            "KRAMKIT_PRODUCT_GRID_CHUNK_JOB_ID_STATE_CHUNK_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_PRD_GRID_CHUNK_JOB_ID_KRAMKIT_PRD_GRID_JOB_JOB_ID": true,
+            "KRAMKIT_PRODUCT_GRID_CHUNK_BATCH_ID": true
+        }
+    },
+    "kramkit_product_grid_lookup": {
+        "column": {
+            "batch_id": true,
+            "product_id": true,
+            "sku": true
+        },
+        "index": {
+            "KRAMKIT_PRODUCT_GRID_LOOKUP_SKU_BATCH_ID": true,
+            "KRAMKIT_PRODUCT_GRID_LOOKUP_PRODUCT_ID_BATCH_ID": true
+        },
+        "constraint": {
+            "PRIMARY": true,
+            "KRAMKIT_PRD_GRID_LOOKUP_BATCH_ID_KRAMKIT_PRD_GRID_BATCH_BATCH_ID": true
+        }
+    }
+}

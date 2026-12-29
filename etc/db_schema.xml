@@ -1,0 +1,108 @@
+<?xml version="1.0"?>
+<schema xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:framework:Setup/Declaration/Schema/etc/schema.xsd">
+    <table name="kramkit_product_grid_batch" resource="default" engine="innodb" comment="Reviewed Product Changes">
+        <column xsi:type="int" name="batch_id" unsigned="true" nullable="false" identity="true" comment="Batch ID"/>
+        <column xsi:type="varchar" name="request_id" length="64" nullable="false" comment="Unique Submission"/>
+        <column xsi:type="int" name="admin_id" unsigned="true" nullable="false" comment="Admin User ID"/>
+        <column xsi:type="int" name="undo_of" unsigned="true" nullable="true" comment="Reversed Batch ID"/>
+        <column xsi:type="mediumtext" name="changes" nullable="false" comment="Before and After Values"/>
+        <column xsi:type="timestamp" name="created_at" nullable="false" default="CURRENT_TIMESTAMP" on_update="false" comment="Applied At"/>
+        <column xsi:type="varchar" name="follow_up" length="255" nullable="true" comment="Index and Cache Follow Up"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="batch_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_PRODUCT_GRID_BATCH_REQUEST_ID">
+            <column name="request_id"/>
+        </constraint>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_PRODUCT_GRID_BATCH_UNDO_OF">
+            <column name="undo_of"/>
+        </constraint>
+    </table>
+    <table name="kramkit_product_grid_job" resource="default" engine="innodb" comment="Product Grid Job">
+        <column xsi:type="int" name="job_id" unsigned="true" identity="true" nullable="false" comment="Job Id"/>
+        <column xsi:type="varchar" name="title" length="160" nullable="false" comment="Title"/>
+        <column xsi:type="int" name="admin_id" unsigned="true" nullable="false" comment="Admin Id"/>
+        <column xsi:type="int" name="reviewer_id" unsigned="true" nullable="true" comment="Reviewer Id"/>
+        <column xsi:type="varchar" name="state" length="24" nullable="false" comment="State"/>
+        <column xsi:type="varchar" name="fingerprint" length="64" nullable="false" comment="Fingerprint"/>
+        <column xsi:type="varchar" name="approved_hash" length="64" nullable="true" comment="Approved Hash"/>
+        <column xsi:type="datetime" name="schedule_at" nullable="true" comment="Schedule At"/>
+        <column xsi:type="int" name="requires_review" unsigned="true" default="0" nullable="false" comment="Requires Review"/>
+        <column xsi:type="int" name="total" unsigned="true" default="0" nullable="false" comment="Total"/>
+        <column xsi:type="int" name="prepared" unsigned="true" default="0" nullable="false" comment="Prepared"/>
+        <column xsi:type="int" name="changed" unsigned="true" default="0" nullable="false" comment="Changed"/>
+        <column xsi:type="int" name="skipped" unsigned="true" default="0" nullable="false" comment="Skipped"/>
+        <column xsi:type="int" name="conflicted" unsigned="true" default="0" nullable="false" comment="Conflicted"/>
+        <column xsi:type="int" name="failed" unsigned="true" default="0" nullable="false" comment="Failed"/>
+        <column xsi:type="int" name="last_id" unsigned="true" default="0" nullable="false" comment="Last Id"/>
+        <column xsi:type="mediumtext" name="recipe" nullable="true" comment="Recipe"/>
+        <column xsi:type="varchar" name="lease" length="64" nullable="true" comment="Lease"/>
+        <column xsi:type="datetime" name="expires_at" nullable="true" comment="Expires At"/>
+        <column xsi:type="varchar" name="message" length="255" nullable="true" comment="Message"/>
+        <column xsi:type="timestamp" name="created_at" default="CURRENT_TIMESTAMP" on_update="false" nullable="false" comment="Created At"/>
+        <column xsi:type="timestamp" name="updated_at" default="CURRENT_TIMESTAMP" on_update="false" nullable="false" comment="Updated At"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="job_id"/>
+        </constraint>
+        <index indexType="btree" referenceId="KRAMKIT_PRODUCT_GRID_JOB_STATE_SCHEDULE_AT">
+            <column name="state"/>
+            <column name="schedule_at"/>
+        </index>
+        <index indexType="btree" referenceId="KRAMKIT_PRODUCT_GRID_JOB_ADMIN_ID">
+            <column name="admin_id"/>
+        </index>
+        <index indexType="btree" referenceId="KRAMKIT_PRODUCT_GRID_JOB_UPDATED_AT">
+            <column name="updated_at"/>
+        </index>
+    </table>
+    <table name="kramkit_product_grid_target" resource="default" engine="innodb" comment="Product Grid Target">
+        <column xsi:type="int" name="job_id" unsigned="true" nullable="false" comment="Job Id"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product Id"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="job_id"/>
+            <column name="product_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KK_PGRID_TARGET_JOB" table="kramkit_product_grid_target" column="job_id" referenceTable="kramkit_product_grid_job" referenceColumn="job_id" onDelete="CASCADE"/>
+    </table>
+    <table name="kramkit_product_grid_chunk" resource="default" engine="innodb" comment="Product Grid Chunk">
+        <column xsi:type="int" name="chunk_id" unsigned="true" identity="true" nullable="false" comment="Chunk Id"/>
+        <column xsi:type="int" name="job_id" unsigned="true" nullable="false" comment="Job Id"/>
+        <column xsi:type="int" name="product_count" unsigned="true" nullable="false" comment="Product Count"/>
+        <column xsi:type="mediumtext" name="payload" nullable="false" comment="Payload"/>
+        <column xsi:type="varchar" name="digest" length="64" nullable="false" comment="Digest"/>
+        <column xsi:type="varchar" name="state" length="20" nullable="false" comment="State"/>
+        <column xsi:type="int" name="attempts" unsigned="true" default="0" nullable="false" comment="Attempts"/>
+        <column xsi:type="int" name="batch_id" unsigned="true" nullable="true" comment="Batch Id"/>
+        <column xsi:type="varchar" name="message" length="255" nullable="true" comment="Message"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="chunk_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KK_PGRID_CHUNK_JOB" table="kramkit_product_grid_chunk" column="job_id" referenceTable="kramkit_product_grid_job" referenceColumn="job_id" onDelete="CASCADE"/>
+        <index indexType="btree" referenceId="KRAMKIT_PRODUCT_GRID_CHUNK_JOB_ID_STATE_CHUNK_ID">
+            <column name="job_id"/>
+            <column name="state"/>
+            <column name="chunk_id"/>
+        </index>
+        <constraint xsi:type="unique" referenceId="KRAMKIT_PRODUCT_GRID_CHUNK_BATCH_ID">
+            <column name="batch_id"/>
+        </constraint>
+    </table>
+    <table name="kramkit_product_grid_lookup" resource="default" engine="innodb" comment="Product Grid Lookup">
+        <column xsi:type="int" name="batch_id" unsigned="true" nullable="false" comment="Batch Id"/>
+        <column xsi:type="int" name="product_id" unsigned="true" nullable="false" comment="Product Id"/>
+        <column xsi:type="varchar" name="sku" length="64" nullable="false" comment="Sku"/>
+        <constraint xsi:type="primary" referenceId="PRIMARY">
+            <column name="batch_id"/>
+            <column name="product_id"/>
+        </constraint>
+        <constraint xsi:type="foreign" referenceId="KK_PGRID_LOOKUP_BATCH" table="kramkit_product_grid_lookup" column="batch_id" referenceTable="kramkit_product_grid_batch" referenceColumn="batch_id" onDelete="CASCADE"/>
+        <index indexType="btree" referenceId="KRAMKIT_PRODUCT_GRID_LOOKUP_SKU_BATCH_ID">
+            <column name="sku"/>
+            <column name="batch_id"/>
+        </index>
+        <index indexType="btree" referenceId="KRAMKIT_PRODUCT_GRID_LOOKUP_PRODUCT_ID_BATCH_ID">
+            <column name="product_id"/>
+            <column name="batch_id"/>
+        </index>
+    </table>
+</schema>
