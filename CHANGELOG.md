@@ -1,7 +1,8 @@
 # Changelog
 
-## 1.0.0 — 2026-12-29
+## 1.0.0-rc.2 · 2026-12-30
 
+- Public release candidate for evaluation in an isolated Magento store. Review the platform dependency advisories with security checks enabled before installation.
 * Stage UTF-8 CSV and TSV files with exact SKU matching, quoted CSV values and complete validation before the editor accepts changes.
 * Search categories by name or ID with ancestor paths, search websites, save optional columns by account and scope, and review changes in a stacked layout on narrow screens.
 * Recheck explicit selections and exclusions from customized grids. Keep approved work bound to the recorded group digests, reject changes to review metadata, and preserve successful receipts on retry.
