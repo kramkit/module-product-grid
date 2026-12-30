@@ -1,14 +1,16 @@
 # Product Grid & Bulk Editor
 
-**Release candidate 1.0.0-rc.2.** Evaluate on an isolated Magento store and verify a supported platform dependency lock with security checks enabled.
-
-**KramKit_ProductGrid · 1.0.0-rc.2 · Magento Open Source**
+**KramKit_ProductGrid · 1.0.0 · Magento Open Source**
 
 Use one review to check 50 products before saving, or freeze a filtered selection of up to 100,000 products and prepare a background job. A small edit commits as a single database transaction. A large job commits one group at a time. Changes to a price, store override or stock reservation after review can block the affected group.
 
 Version 1.0.0 targets the Magento Open Source configurations in the [verification record](docs/Verification.md). Use the [operating guide](docs/Operations.md) to qualify your own roles, indexers, grid extensions and import workflows before enabling live writes.
 
 ## Installation and upgrade
+
+The Composer acceptance profile used Magento Open Source 2.4.8-p5, PHP 8.4.29, `magento/magento-jwt-framework:2.0.3`, and Adobe Community Edition security patches from July through revised October 2026 with the separate VULN-39341 hotfix. See Adobe's [patch verification guidance](https://experienceleague.adobe.com/en/docs/experience-cloud-kcs/kbarticles/ka-50927) and [hotfix instructions](https://experienceleague.adobe.com/en/docs/commerce-knowledge-base/kb/announcements/commerce-apsb26-146). Keep Composer security checks enabled. Install on the configured profile with `composer require kramkit/module-product-grid:1.0.0`, then run the Magento deployment steps below.
+
+The isolated Admin test verified preview and application of a synthetic price from EUR 12 to EUR 13.20, matching database and fresh product reads. A stale preview was rejected. Audited Undo restored EUR 12, and strict second review prevented a direct apply. Qualify your own field and scope permissions on staging.
 
 Use the standard Magento Open Source product schema and one transactional catalog database. The evaluation covered Magento Open Source 2.4.8-p5 with PHP 8.4 and 2.4.9 with PHP 8.5. The [Composer manifest](composer.json) lists the required modules, including MSI. Enable BCMath, JSON and mbstring. Match PHP to the target Magento version. The module uses the standard Admin theme, Magento cron, the configured indexers and native role checks. Adobe Commerce content staging and split catalog databases are outside this build.
 
