@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.0 · 2026-12-30
+
+- Publish the runtime from `v1.0.0-rc.2`. The candidate entry below records the editor and compatibility changes.
+- Verified Composer installation and authorized price review, application, stale-preview rejection, audited Undo and strict second review on the isolated [Magento profile](README.md).
+
 ## 1.0.0-rc.2 · 2026-12-30
 
 - Public release candidate for evaluation in an isolated Magento store. Review the platform dependency advisories with security checks enabled before installation.
