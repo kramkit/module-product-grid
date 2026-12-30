@@ -1,6 +1,8 @@
 # Product Grid & Bulk Editor
 
-**KramKit_ProductGrid · 1.0.0 · Magento Open Source**
+**Release candidate 1.0.0-rc.2.** Evaluate on an isolated Magento store and verify a supported platform dependency lock with security checks enabled.
+
+**KramKit_ProductGrid · 1.0.0-rc.2 · Magento Open Source**
 
 Use one review to check 50 products before saving, or freeze a filtered selection of up to 100,000 products and prepare a background job. A small edit commits as a single database transaction. A large job commits one group at a time. Changes to a price, store override or stock reservation after review can block the affected group.
 
